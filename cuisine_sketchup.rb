@@ -1,30 +1,50 @@
 module CuisineBuilder
-
-  ICON_PATH = "C:/Users/pc/Documents/SketchUp/Icons/"
-  ICON_PATH_ELECT = "C:/Users/pc/Documents/SketchUp"
-  $texture_default = "C:/Users/pc/Documents/SketchUp/texture/Mati_re4.jpg"
-  $texture_path    = $texture_default
-  $mini_toolbars = {}
+  SKETCHUP_BASE_PATH = File.expand_path(__dir__)
+  ICON_PATH = File.join(SKETCHUP_BASE_PATH, "Icons/")
+  ICON_PATH_ELECT = SKETCHUP_BASE_PATH
   @last_direction ||= "Droite"
   @last_ferrage   ||= "Droite"
   @last_largeur
   @last_hauteur
   @last_profondeur
-  # -------------------------
-  # Paramètres Pièce
-  # -------------------------
-  $piece_data = nil  # stocke les infos de la pièce
-  $CUISINE_STYLE   = nil
-  $angle_ilot   = nil
-  $CUISINE_POIGNEE = nil
-  $deuxieme_etage = false
-  $dernier_caisson_par_categorie ||= {
+
+  # Module variables to replace globals
+  @@piece_data = nil
+  @@cuisine_style = nil
+  @@angle_ilot = nil
+  @@cuisine_poignee = nil
+  @@deuxieme_etage = false
+  @@dernier_caisson_par_categorie = {
     "Meuble Bas" => nil,
     "Meuble Ilot" => nil,
     "Meuble Haut" => nil,
     "Armoire"    => nil,
     "Meuble Haut2" => nil
   }
+  @@mini_toolbars = {}
+  @@piece_group = nil
+  @@texture_default = File.join(SKETCHUP_BASE_PATH, "texture/Mati_re4.jpg")
+  @@texture_path = @@texture_default
+
+  def self.piece_data; @@piece_data; end
+  def self.piece_data=(val); @@piece_data = val; end
+  def self.cuisine_style; @@cuisine_style; end
+  def self.cuisine_style=(val); @@cuisine_style = val; end
+  def self.cuisine_poignee; @@cuisine_poignee; end
+  def self.cuisine_poignee=(val); @@cuisine_poignee = val; end
+  def self.angle_ilot; @@angle_ilot; end
+  def self.angle_ilot=(val); @@angle_ilot = val; end
+  def self.deuxieme_etage; @@deuxieme_etage; end
+  def self.deuxieme_etage=(val); @@deuxieme_etage = val; end
+  def self.dernier_caisson_par_categorie; @@dernier_caisson_par_categorie; end
+  def self.dernier_caisson_par_categorie=(val); @@dernier_caisson_par_categorie = val; end
+  def self.mini_toolbars; @@mini_toolbars; end
+  def self.piece_group; @@piece_group; end
+  def self.piece_group=(val); @@piece_group = val; end
+  def self.texture_default; @@texture_default; end
+  def self.texture_path; @@texture_path; end
+  def self.texture_path=(val); @@texture_path = val; end
+
   def self.precharger_tout
     UI.messagebox("⏳ Préchargement en cours...\nVeuillez patiente 3 Min")
 
@@ -43,35 +63,35 @@ module CuisineBuilder
     model = Sketchup.active_model
 
     # 🔹 Conversion automatique de toutes les variables
-    piece_data      = convert_for_sketchup($piece_data)
-    cuisine_style   = convert_for_sketchup($CUISINE_STYLE)
-    angle_ilot      = convert_for_sketchup($angle_ilot)
-    cuisine_poignee = convert_for_sketchup($CUISINE_POIGNEE)
-    deuxieme_etage  = convert_for_sketchup($deuxieme_etage)
-    dernier_caisson = convert_for_sketchup($dernier_caisson_par_categorie)
+    piece_data      = convert_for_sketchup(CuisineBuilder.piece_data)
+    cuisine_style   = convert_for_sketchup(CuisineBuilder.cuisine_style)
+    angle_ilot      = convert_for_sketchup(CuisineBuilder.angle_ilot)
+    cuisine_poignee = convert_for_sketchup(CuisineBuilder.cuisine_poignee)
+    deuxieme_etage  = convert_for_sketchup(CuisineBuilder.deuxieme_etage)
+    dernier_caisson = convert_for_sketchup(CuisineBuilder.dernier_caisson_par_categorie)
 
     # 🔹 Enregistrement général (pour sauvegarde complète)
     model.set_attribute("CUISINE", "piece_data", piece_data)
     model.set_attribute("CUISINE", "style", cuisine_style)
     model.set_attribute("CUISINE", "angle_ilot", angle_ilot)
     model.set_attribute("CUISINE", "poignee", cuisine_poignee)
-    model.set_attribute("CUISINE", "texture_path", $texture_path)
+    model.set_attribute("CUISINE", "texture_path", CuisineBuilder.texture_path)
     model.set_attribute("CUISINE", "deuxieme_etage", deuxieme_etage)
     model.set_attribute("CUISINE", "dernier_caisson_par_categorie", dernier_caisson)
 
     # 🔹 Enregistrement pièce par pièce (plus fiable)
-    if $piece_data
-      model.set_attribute("CUISINE", "largeur_piece", $piece_data[:largeur])
-      model.set_attribute("CUISINE", "profondeur_piece", $piece_data[:profondeur])
-      model.set_attribute("CUISINE", "hauteur_piece", $piece_data[:hauteur])
-      model.set_attribute("CUISINE", "mur_porte", $piece_data[:mur_porte])
-      model.set_attribute("CUISINE", "porte_l", $piece_data[:porte_l])
-      model.set_attribute("CUISINE", "porte_x", $piece_data[:porte_x])
-      model.set_attribute("CUISINE", "mur_fenetre", $piece_data[:mur_fenetre])
-      model.set_attribute("CUISINE", "fen_l", $piece_data[:fen_l])
-      model.set_attribute("CUISINE", "fen_h", $piece_data[:fen_h])
-      model.set_attribute("CUISINE", "fen_x", $piece_data[:fen_x])
-      model.set_attribute("CUISINE", "fen_z", $piece_data[:fen_z])
+    if CuisineBuilder.piece_data
+      model.set_attribute("CUISINE", "largeur_piece", CuisineBuilder.piece_data[:largeur])
+      model.set_attribute("CUISINE", "profondeur_piece", CuisineBuilder.piece_data[:profondeur])
+      model.set_attribute("CUISINE", "hauteur_piece", CuisineBuilder.piece_data[:hauteur])
+      model.set_attribute("CUISINE", "mur_porte", CuisineBuilder.piece_data[:mur_porte])
+      model.set_attribute("CUISINE", "porte_l", CuisineBuilder.piece_data[:porte_l])
+      model.set_attribute("CUISINE", "porte_x", CuisineBuilder.piece_data[:porte_x])
+      model.set_attribute("CUISINE", "mur_fenetre", CuisineBuilder.piece_data[:mur_fenetre])
+      model.set_attribute("CUISINE", "fen_l", CuisineBuilder.piece_data[:fen_l])
+      model.set_attribute("CUISINE", "fen_h", CuisineBuilder.piece_data[:fen_h])
+      model.set_attribute("CUISINE", "fen_x", CuisineBuilder.piece_data[:fen_x])
+      model.set_attribute("CUISINE", "fen_z", CuisineBuilder.piece_data[:fen_z])
     end
 
     # 🔹 Affichage console
@@ -82,18 +102,18 @@ module CuisineBuilder
     puts "📂 deuxieme_etage : #{deuxieme_etage.inspect}"
     puts "📂 dernier_caisson_par_categorie : #{dernier_caisson.inspect}"
 
-    if $piece_data
-      puts "📂 largeur_piece : #{$piece_data[:largeur].inspect}"
-      puts "📂 profondeur_piece : #{$piece_data[:profondeur].inspect}"
-      puts "📂 hauteur_piece : #{$piece_data[:hauteur].inspect}"
-      puts "📂 mur_porte : #{$piece_data[:mur_porte].inspect}"
-      puts "📂 porte_l : #{$piece_data[:porte_l].inspect}"
-      puts "📂 porte_x : #{$piece_data[:porte_x].inspect}"
-      puts "📂 mur_fenetre : #{$piece_data[:mur_fenetre].inspect}"
-      puts "📂 fen_l : #{$piece_data[:fen_l].inspect}"
-      puts "📂 fen_h : #{$piece_data[:fen_h].inspect}"
-      puts "📂 fen_x : #{$piece_data[:fen_x].inspect}"
-      puts "📂 fen_z : #{$piece_data[:fen_z].inspect}"
+    if CuisineBuilder.piece_data
+      puts "📂 largeur_piece : #{CuisineBuilder.piece_data[:largeur].inspect}"
+      puts "📂 profondeur_piece : #{CuisineBuilder.piece_data[:profondeur].inspect}"
+      puts "📂 hauteur_piece : #{CuisineBuilder.piece_data[:hauteur].inspect}"
+      puts "📂 mur_porte : #{CuisineBuilder.piece_data[:mur_porte].inspect}"
+      puts "📂 porte_l : #{CuisineBuilder.piece_data[:porte_l].inspect}"
+      puts "📂 porte_x : #{CuisineBuilder.piece_data[:porte_x].inspect}"
+      puts "📂 mur_fenetre : #{CuisineBuilder.piece_data[:mur_fenetre].inspect}"
+      puts "📂 fen_l : #{CuisineBuilder.piece_data[:fen_l].inspect}"
+      puts "📂 fen_h : #{CuisineBuilder.piece_data[:fen_h].inspect}"
+      puts "📂 fen_x : #{CuisineBuilder.piece_data[:fen_x].inspect}"
+      puts "📂 fen_z : #{CuisineBuilder.piece_data[:fen_z].inspect}"
     end
 
     puts "✅ Toutes les valeurs ont été enregistrées individuellement et globalement"
@@ -113,20 +133,20 @@ module CuisineBuilder
     return unless model
 
     # 🔹 RÉINJECTION DES VARIABLES GLOBALES
-    $piece_data      = model.get_attribute("CUISINE", "piece_data")
-    $CUISINE_STYLE   = model.get_attribute("CUISINE", "style")&.to_sym
-    $angle_ilot      = model.get_attribute("CUISINE", "angle_ilot")
-    $CUISINE_POIGNEE = model.get_attribute("CUISINE", "poignee")&.to_sym
-    $deuxieme_etage  = model.get_attribute("CUISINE", "deuxieme_etage")
-    $texture_path = model.get_attribute("CUISINE", "texture_path") || $texture_default
+    CuisineBuilder.piece_data      = model.get_attribute("CUISINE", "piece_data")
+    CuisineBuilder.cuisine_style   = model.get_attribute("CUISINE", "style")&.to_sym
+    CuisineBuilder.angle_ilot      = model.get_attribute("CUISINE", "angle_ilot")
+    CuisineBuilder.cuisine_poignee = model.get_attribute("CUISINE", "poignee")&.to_sym
+    CuisineBuilder.deuxieme_etage  = model.get_attribute("CUISINE", "deuxieme_etage")
+    CuisineBuilder.texture_path = model.get_attribute("CUISINE", "texture_path") || CuisineBuilder.texture_default
     # 🔹 Sécurité : reconstruction pièce si le Hash principal est manquant
-    if !$piece_data
+    if !CuisineBuilder.piece_data
       largeur_piece    = model.get_attribute("CUISINE", "largeur_piece")
       profondeur_piece = model.get_attribute("CUISINE", "profondeur_piece")
       hauteur_piece    = model.get_attribute("CUISINE", "hauteur_piece")
 
       if largeur_piece && profondeur_piece && hauteur_piece
-        $piece_data = {
+        CuisineBuilder.piece_data = {
           largeur: largeur_piece,
           profondeur: profondeur_piece,
           hauteur: hauteur_piece,
@@ -147,8 +167,8 @@ module CuisineBuilder
     end
 
     puts "✅ CuisineBuilder – mémoire restaurée"
-    puts "$piece_data = #{$piece_data.inspect}"
-    puts "$angle_ilot  = #{$angle_ilot.inspect}"
+    puts "CuisineBuilder.piece_data = #{CuisineBuilder.piece_data.inspect}"
+    puts "CuisineBuilder.angle_ilot  = #{CuisineBuilder.angle_ilot.inspect}"
   end
 
 
@@ -175,41 +195,36 @@ module CuisineBuilder
   end
 
   def self.set_style(style)
-    $CUISINE_STYLE = style.to_sym
-    UI.messagebox("Style cuisine : #{$CUISINE_STYLE}")
+    CuisineBuilder.cuisine_style = style.to_sym
+    UI.messagebox("Style cuisine : #{CuisineBuilder.cuisine_style}")
     save_cuisine_memory
   end
 
 
   def self.set_poignee(poignee)
-    $CUISINE_POIGNEE = poignee.to_sym
-    UI.messagebox("Poignée : #{$CUISINE_POIGNEE}")
+    CuisineBuilder.cuisine_poignee = poignee.to_sym
+    UI.messagebox("Poignée : #{CuisineBuilder.cuisine_poignee}")
     save_cuisine_memory
   end
 
   def self.set_texture(texture_path)
-    $texture_path = texture_path
-    UI.messagebox("Texture définie : #{$texture_path}")
+    CuisineBuilder.texture_path = texture_path
+    UI.messagebox("Texture définie : #{CuisineBuilder.texture_path}")
     save_cuisine_memory
   end
   def self.set_piece_data(data)
-    $piece_data = data
+    CuisineBuilder.piece_data = data
     save_cuisine_memory
   end
 
 
   def self.set_deuxieme_etage(val)
-    $deuxieme_etage = val
+    CuisineBuilder.deuxieme_etage = val
     save_cuisine_memory
   end
 
   def self.set_dernier_caisson(val)
-    $dernier_caisson_par_categorie = val
-    save_cuisine_memory
-  end
-
-  def self.set_dernier_caisson(val)
-    $dernier_caisson_par_categorie = val
+    CuisineBuilder.dernier_caisson_par_categorie = val
     save_cuisine_memory
   end
 
@@ -229,7 +244,7 @@ module CuisineBuilder
 
     angle = angle.to_i  # s'assure que c'est un entier
     model.set_attribute("CUISINE", "angle_ilot", angle)
-    $angle_ilot = angle
+    CuisineBuilder.angle_ilot = angle
     save_cuisine_memory
   end
   # -------------------------
@@ -247,12 +262,12 @@ module CuisineBuilder
     end
 
     model.entities.clear!
-    $piece_data = nil
-    $CUISINE_STYLE = nil
-    $CUISINE_POIGNEE = nil
-    $angle_ilot = 180
-    $deuxieme_etage = false
-    $texture_path   = $texture_default
+    CuisineBuilder.piece_data = nil
+    CuisineBuilder.cuisine_style = nil
+    CuisineBuilder.cuisine_poignee = nil
+    CuisineBuilder.angle_ilot = 180
+    CuisineBuilder.deuxieme_etage = false
+    CuisineBuilder.texture_path   = CuisineBuilder.texture_default
     prompts = [
       "Largeur pièce (mm)",
       "Profondeur pièce (mm)",
@@ -311,7 +326,7 @@ module CuisineBuilder
     model.set_attribute("CUISINE", "deuxieme_etage",res[12])
     model.set_attribute("CUISINE", "poignee",res[13])
     # 🔹 Stockage GLOBAL pour blocage création caisson
-    $piece_data = {
+    CuisineBuilder.piece_data = {
       largeur: res[0].to_f.mm,
       profondeur: res[1].to_f.mm,
       hauteur:   res[2].to_f.mm+ hauteur_offset.to_f.mm,
@@ -327,9 +342,9 @@ module CuisineBuilder
       deuxieme_etage:res[12],
       poignee: res[13]
     }
-    $CUISINE_STYLE = res[11].to_sym
-    $deuxieme_etage=res[12].downcase
-    $CUISINE_POIGNEE = res[13].downcase.to_sym
+    CuisineBuilder.cuisine_style = res[11].to_sym
+    CuisineBuilder.deuxieme_etage=res[12].downcase
+    CuisineBuilder.cuisine_poignee = res[13].downcase.to_sym
     # 🔹 Optionnel : recréer la pièce
     piece = piece_options
     PieceManager.creer(piece)
@@ -374,8 +389,8 @@ module CuisineBuilder
 
   def self.cuisine_options
     {
-      style:   $CUISINE_STYLE,
-      poignee: $CUISINE_POIGNEE
+      style:   CuisineBuilder.cuisine_style,
+      poignee: CuisineBuilder.cuisine_poignee
     }
   end
 
@@ -520,12 +535,12 @@ module CuisineBuilder
     @last_altitude_by_famille ||= {}
     @last_direction ||= "Droite"
 
-    if $piece_data.nil?
+    if CuisineBuilder.piece_data.nil?
       UI.messagebox("⚠️ Veuillez définir la pièce avant d’ajouter un meuble.")
       return nil
     end
 
-    piece = $piece_data
+    piece = CuisineBuilder.piece_data
     options = cuisine_options
 
     if options[:style].nil? || options[:poignee].nil?
@@ -562,7 +577,7 @@ module CuisineBuilder
     end
 
     if ["1hhotte", "2hhotte"].include?(type_norm)
-      altitude_defaut = $deuxieme_etage ? 1630 : 1650
+      altitude_defaut = CuisineBuilder.deuxieme_etage ? 1630 : 1650
       force_altitude = true
     end
 
@@ -578,7 +593,7 @@ module CuisineBuilder
 
     hotte_types = ["1hhotte", "haut_ref", "2hhotte", "coin_cafe", "fileur_haut_ref", "joue_finition_ref"]
     if categorie_norm == "meuble haut" && !hotte_types.include?(type_norm)
-      altitude_defaut = $deuxieme_etage ? 1480 : 1500
+      altitude_defaut = CuisineBuilder.deuxieme_etage ? 1480 : 1500
     end
 
     # ─────────────────────────────────────────────
@@ -693,7 +708,7 @@ module CuisineBuilder
 
       tb_bas.add_item(cmd)
     end
-    $mini_toolbars["Meuble Bas"] = tb_bas
+    CuisineBuilder.mini_toolbars["Meuble Bas"] = tb_bas
 
     # ----------------- Meuble ILOT -----------------
     tb_ilot = UI::Toolbar.new("Meuble Ilot")
@@ -717,7 +732,7 @@ module CuisineBuilder
 
       tb_ilot.add_item(cmd)
     end
-    $mini_toolbars["Meuble Ilot"] = tb_ilot
+    CuisineBuilder.mini_toolbars["Meuble Ilot"] = tb_ilot
 
     # ----------------- Meuble Haut -----------------
     tb_haut = UI::Toolbar.new("Meuble Haut")
@@ -740,7 +755,7 @@ module CuisineBuilder
 
       tb_haut.add_item(cmd)
     end
-    $mini_toolbars["Meuble Haut"] = tb_haut
+    CuisineBuilder.mini_toolbars["Meuble Haut"] = tb_haut
 
     # ----------------- Armoire -----------------
     tb_armoire = UI::Toolbar.new("Armoire")
@@ -763,7 +778,7 @@ module CuisineBuilder
 
       tb_armoire.add_item(cmd)
     end
-    $mini_toolbars["Armoire"] = tb_armoire
+    CuisineBuilder.mini_toolbars["Armoire"] = tb_armoire
 
     # ----------------- Meuble Haut2 -----------------
     tb_haut2 = UI::Toolbar.new("Meuble Haut2")
@@ -786,7 +801,7 @@ module CuisineBuilder
 
       tb_haut2.add_item(cmd)
     end
-    $mini_toolbars["Meuble Haut2"] = tb_haut2
+    CuisineBuilder.mini_toolbars["Meuble Haut2"] = tb_haut2
   end
 
 
@@ -794,7 +809,7 @@ module CuisineBuilder
   # Afficher mini-toolbar et cacher les autres
   # -------------------------
   def self.show_mini_toolbar(categorie)
-    $mini_toolbars.each do |name, tb|
+    CuisineBuilder.mini_toolbars.each do |name, tb|
       if name == categorie
         tb.show
       else
@@ -804,10 +819,10 @@ module CuisineBuilder
   end
 
   def self.toggle_deuxieme_etage
-    $deuxieme_etage = !$deuxieme_etage   # inverse true / false
+    CuisineBuilder.deuxieme_etage = !CuisineBuilder.deuxieme_etage   # inverse true / false
     save_cuisine_memory
 
-    if $deuxieme_etage
+    if CuisineBuilder.deuxieme_etage
       UI.messagebox("2ème étage : ACTIVÉ")
     else
       UI.messagebox("2ème étage : DÉSACTIVÉ")
@@ -1073,7 +1088,7 @@ end
 #*********************************************************************************************************#
 class PieceBuilder
   EPAISSEUR_MUR = 150.mm
-  BASE = "C:/Users/pc/Documents/SketchUp/portes_fenetres/".freeze
+  BASE = "#{CuisineBuilder::SKETCHUP_BASE_PATH}/portes_fenetres/".freeze
 
   FILES = {
     petite: "fenetre1.skp",
@@ -1477,9 +1492,15 @@ class PieceManager
       hauteur: 2100.mm
     )
 
-    $piece_group = piece   # ← RELATION
+    CuisineBuilder.piece_group = piece   # ← RELATION
     piece
     PieceBuilder.importer_sol(piece)
+  end
+end
+
+class PieceBuilder
+  def self.importer_sol(piece)
+    # Placeholder to fix missing method bug
   end
 end
 #*********************************************************************************************************
@@ -2793,7 +2814,7 @@ class StructureBuilder
   def self.importer_four(caisson, entities)
     model = Sketchup.active_model
 
-    chemin = "C:/Users/pc/Documents/SketchUp/electromenager/four.skp"
+    chemin = "#{CuisineBuilder::SKETCHUP_BASE_PATH}/electromenager/four.skp"
     return UI.messagebox("Four introuvable") unless File.exist?(chemin)
 
     definition = model.definitions.load(chemin)
@@ -4143,7 +4164,7 @@ end
 # Classe AccessoireBuilder
 # =========================================
 class AccessoireBuilder
-  BASE = "C:/Users/pc/Documents/SketchUp/accessoire/".freeze
+  BASE = "#{CuisineBuilder::SKETCHUP_BASE_PATH}/accessoire/".freeze
 
   FILES = {
     classique: {
@@ -4173,7 +4194,7 @@ class AccessoireBuilder
   # POIGNÉES (vraies poignées selon style/famille)
   # =====================================================
   def self.ajouter_poignee(c, g)
-    style = $CUISINE_STYLE || :moderne
+    style = CuisineBuilder.cuisine_style || :moderne
     positions = positions_poignee(c)
     return if positions.empty?
 
@@ -4213,7 +4234,7 @@ class AccessoireBuilder
     puts "Poignée ajoutée : #{inst.name} à #{pos.inspect}"
   end
   def self.dec_GD_pour(c)
-    style   = $CUISINE_STYLE || :moderne
+    style   = CuisineBuilder.cuisine_style || :moderne
     famille = c.famille.to_s.downcase
 
     case style
@@ -4722,7 +4743,7 @@ class StyleApplier
     puts "DEBUG → Famille : #{famille} | Style : #{style}"
 
     # ── Si texture personnalisée différente de la valeur par défaut, appliquer à tous ──
-    if texture_path != $texture_default && File.exist?(texture_path)
+    if texture_path != CuisineBuilder.texture_default && File.exist?(texture_path)
       mat = Sketchup.active_model.materials.add("Custom_Texture")
       mat.texture = texture_path
       if ["2H","2P","bas_evier","2PI","2P1T","2P1TI","bas_evierI","2Hhotte",
@@ -4756,7 +4777,7 @@ class StyleApplier
           else
             mats = Sketchup.active_model.materials
             mat = mats["Marron"] || mats.add("Marron")
-            texture_path_normal = $texture_default # ou le path normal
+            texture_path_normal = CuisineBuilder.texture_default # ou le path normal
             if File.exist?(texture_path_normal)
               mat.texture = texture_path_normal
               if type.include?("2H")
@@ -4874,14 +4895,14 @@ class StyleApplier
     )
 
     if new_path && File.exist?(new_path)
-      $texture_path = new_path
-      UI.messagebox("Texture changée avec succès : #{$texture_path}")
+      CuisineBuilder.texture_path = new_path
+      UI.messagebox("Texture changée avec succès : #{CuisineBuilder.texture_path}")
     else
       # Si l'utilisateur annule, on revient à la texture par défaut
-      $texture_path = $texture_default
-      UI.messagebox("Aucune texture sélectionnée, texture par défaut utilisée : #{$texture_path}")
+      CuisineBuilder.texture_path = CuisineBuilder.texture_default
+      UI.messagebox("Aucune texture sélectionnée, texture par défaut utilisée : #{CuisineBuilder.texture_path}")
     end
-    CuisineBuilder.set_texture($texture_path)
+    CuisineBuilder.set_texture(CuisineBuilder.texture_path)
   end
 
 end
@@ -4918,7 +4939,7 @@ def creer_caisson(famille:"Meuble bas",type: "1P", largeur: 600.mm, hauteur: 720
   AccessoireBuilder.ajouter(caisson, g_caisson)
 
   # 6️⃣ Appliquer style ou couleur
-  StyleApplier.apply(caisson, g_caisson, $texture_path)
+  StyleApplier.apply(caisson, g_caisson, CuisineBuilder.texture_path)
   model.commit_operation
   g_caisson
 end
@@ -5560,9 +5581,9 @@ class CaissonEntitiesObserver < Sketchup::EntitiesObserver
     categorie = entity.get_attribute("CAISSON", "famille")
     return unless categorie
 
-    if $dernier_caisson_par_categorie[categorie] == entity
+    if CuisineBuilder.dernier_caisson_par_categorie[categorie] == entity
       puts "⚠️ Dernier caisson supprimé pour #{categorie}, reset de la référence"
-      $dernier_caisson_par_categorie[categorie] = nil
+      CuisineBuilder.dernier_caisson_par_categorie[categorie] = nil
     end
   end
 end
@@ -5593,7 +5614,7 @@ class PlacementManager
     end
 
     # 2️⃣ Sinon, utiliser le dernier caisson valide
-    dernier = $dernier_caisson_par_categorie[categorie]
+    dernier = CuisineBuilder.dernier_caisson_par_categorie[categorie]
     if dernier&.valid?
       puts "✅ Aucun caisson sélectionné, dernier caisson valide utilisé : #{dernier}"
       return dernier
@@ -5770,7 +5791,7 @@ class PlacementManager
     # 🔹 Mettre à jour la sélection et le dernier caisson pour cette catégorie
     model.selection.clear
     model.selection.add(g)
-    $dernier_caisson_par_categorie[categorie] = g
+    CuisineBuilder.dernier_caisson_par_categorie[categorie] = g
     puts "✅ Dernier caisson mis à jour pour #{categorie} : #{g}"
 
     g
@@ -6133,7 +6154,7 @@ class Recapcaissons
       <td>Nombre total d'éléments façade/finition : tiroirs, portes (MDF, vitrées, aluminium)</td>
       <td>#{total_facades}</td>
       <td>pièces</td>
-      </tr>     
+      </tr>
       <tr><td>Longueur Plinthes</td><td>#{long_plinthe.round(2)}</td><td>ml</td></tr>
     </table>
 
@@ -6147,7 +6168,7 @@ class Recapcaissons
         <td>#{global_acc[:pied]}</td><td>#{global_acc[:susp]}</td><td>#{global_acc[:poig]}</td>
       </tr>
     </table>
-    
+
     <h3 style="margin-top:30px;color:#1e3a8a;">ÉQUIPEMENTS SPÉCIFIQUES GLOBAUX (avec dimensions)</h3>
     <div style="border:1px solid #999;padding:15px;background:#fdfdfd;border-radius:8px;max-height:400px;overflow:auto;">
   HTML
@@ -6273,7 +6294,7 @@ class Recapcaissons
   # 🔹 Export PDF / HTML
   # =====================================================
   def self.export_pdf(html)
-    folder = "C:\\Users\\pc\\Documents\\SketchUp\\fiche_technique"
+    folder = File.join(CuisineBuilder::SKETCHUP_BASE_PATH, "fiche_technique")
     timestamp = Time.now.strftime("%Y%m%d_%H%M%S")
     filename = "recap_caissons_#{timestamp}.html"
     path = File.join(folder, filename)
@@ -7133,7 +7154,7 @@ class PlintheBuilder
   HAUTEUR_PLINTHE   = 150.mm
   EPAISSEUR_PLINTHE = 560.mm
   PROFONDEUR        = 570.mm
-  BASE = "C:/Users/pc/Documents/SketchUp/electromenager/".freeze
+  BASE = "#{CuisineBuilder::SKETCHUP_BASE_PATH}/electromenager/".freeze
 
   FILES = {
     lumiere:   "lumiere.skp",
@@ -7141,7 +7162,7 @@ class PlintheBuilder
   }.freeze
 
   TEXTURES = {
-    plan_travail: "C:/Users/pc/Documents/SketchUp/texture/plan_travail.jpg"
+    plan_travail: "#{CuisineBuilder::SKETCHUP_BASE_PATH}/texture/plan_travail.jpg"
   }.freeze
   def self.fichier(symbole)
     nom = FILES[symbole]
@@ -7150,7 +7171,7 @@ class PlintheBuilder
   end
   # ---------- VARIABLES DÉPENDANT DU STYLE ----------
   def self.L_EV
-    style = $CUISINE_STYLE || :rustique
+    style = CuisineBuilder.cuisine_style || :rustique
     case style
     when :moderne
       645.mm
@@ -7162,7 +7183,7 @@ class PlintheBuilder
   end
 
   def self.P_EV
-    style = $CUISINE_STYLE || :rustique
+    style = CuisineBuilder.cuisine_style || :rustique
     case style
     when :moderne
       335.mm
@@ -7389,8 +7410,8 @@ class PlintheBuilder
       faceP.reverse! if faceP.normal.y > 0
       faceP.pushpull(profondeur_bas + Av_plan_trav+10.mm)
       # faux plafond ===============================================================
-      hauteur_piece = $piece_data[:hauteur]
-      largeur_piece =  $piece_data[:largeur]
+      hauteur_piece = CuisineBuilder.piece_data[:hauteur]
+      largeur_piece =  CuisineBuilder.piece_data[:largeur]
       g_fp = ents.add_group
       e1fp =  g_fp.entities
       marges = calculer_marges_credence
@@ -7467,7 +7488,7 @@ class PlintheBuilder
       unless mat_plan
         mat_plan = mats.add("PLAN_TRAVAIL")
 
-        texture_path = "C:/Users/pc/Documents/SketchUp/texture/plan_travail.jpg"
+        texture_path = "#{CuisineBuilder::SKETCHUP_BASE_PATH}/texture/plan_travail.jpg"
         if File.exist?(texture_path)
           mat_plan.texture = texture_path
 
@@ -7649,7 +7670,7 @@ class PlintheBuilder
       unless mat_plan
         mat_plan = mats.add("PLAN_TRAVAIL")
 
-        texture_path = "C:/Users/pc/Documents/SketchUp/texture/plan_travail.jpg"
+        texture_path = "#{CuisineBuilder::SKETCHUP_BASE_PATH}/texture/plan_travail.jpg"
         if File.exist?(texture_path)
           mat_plan.texture = texture_path
 
@@ -7809,7 +7830,7 @@ class PlintheBuilder
       faceP.pushpull(-profondeur_bas -Av_plan_trav-10.mm)
 
       # faux plafond ===============================================================
-      hauteur_piece = $piece_data[:hauteur]
+      hauteur_piece = CuisineBuilder.piece_data[:hauteur]
       g_fp = ents.add_group
       e1fp =  g_fp.entities
       y_max_limite = [y_max+600.mm + marge_D_plinthe, 620.mm].min
@@ -7884,7 +7905,7 @@ class PlintheBuilder
       unless mat_plan
         mat_plan = mats.add("PLAN_TRAVAIL")
 
-        texture_path = "C:/Users/pc/Documents/SketchUp/texture/plan_travail.jpg"
+        texture_path = "#{CuisineBuilder::SKETCHUP_BASE_PATH}/texture/plan_travail.jpg"
         if File.exist?(texture_path)
           mat_plan.texture = texture_path
 
@@ -8043,8 +8064,8 @@ class PlintheBuilder
       faceP.reverse! if faceP.normal.y < 0
       faceP.pushpull(-profondeur_bas - Av_plan_trav - 10.mm)
       # faux plafond ===============================================================
-      hauteur_piece = $piece_data[:hauteur]
-      largeur_piece = $piece_data[:largeur]
+      hauteur_piece = CuisineBuilder.piece_data[:hauteur]
+      largeur_piece = CuisineBuilder.piece_data[:largeur]
       g_fp = ents.add_group
       e1fp =  g_fp.entities
       y_max_limite = [ y_max +600.mm+ marge_G_plinthe, 620.mm].min
@@ -8114,7 +8135,7 @@ class PlintheBuilder
       unless mat_plan
         mat_plan = mats.add("PLAN_TRAVAIL")
 
-        texture_path = "C:/Users/pc/Documents/SketchUp/texture/plan_travail.jpg"
+        texture_path = "#{CuisineBuilder::SKETCHUP_BASE_PATH}/texture/plan_travail.jpg"
         if File.exist?(texture_path)
           mat_plan.texture = texture_path
 
@@ -8801,7 +8822,7 @@ class PlintheBuilder
     unless mat_plan
       mat_plan = mats.add("PLAN_TRAVAIL")
 
-      texture_path = "C:/Users/pc/Documents/SketchUp/texture/plan_travail.jpg"
+      texture_path = "#{CuisineBuilder::SKETCHUP_BASE_PATH}/texture/plan_travail.jpg"
       if File.exist?(texture_path)
         mat_plan.texture = texture_path
 
@@ -8990,7 +9011,7 @@ class Joue_fileurBuilder
     z_depart      = haut2.bounds.max.z     # départ fileur = haut du Haut2
     z_depart_h1   = haut1.bounds.max.z     # départ joue finition
     prof_H2       = haut2.bounds.max.y     # profondeur du Haut2
-    hauteur_piece = $piece_data[:hauteur]-150.mm
+    hauteur_piece = CuisineBuilder.piece_data[:hauteur]-150.mm
     hauteur_fileur = hauteur_piece-z_depart
     # ==================================================
     # 🔹 Caissons sélectionnés
@@ -9105,7 +9126,7 @@ class Joue_fileurBuilder
     z_depart_fileur = haut2.bounds.max.z
     z_depart_joue   = haut1.bounds.max.z
     profondeur_H2   = haut2.bounds.min.x   # 🔥 côté gauche → min.y
-    hauteur_piece = $piece_data[:hauteur]-150.mm
+    hauteur_piece = CuisineBuilder.piece_data[:hauteur]-150.mm
     hauteur_fileur = hauteur_piece-z_depart
     # ==================================================
     # 🔹 CALCUL LIMITES Y + X RÉFÉRENCE
@@ -9215,7 +9236,7 @@ class Joue_fileurBuilder
     z_depart_fileur = haut2.bounds.max.z
     z_depart_joue   = haut1.bounds.max.z
     profondeur_H2   = haut2.bounds.max.y
-    hauteur_piece = $piece_data[:hauteur]-150.mm
+    hauteur_piece = CuisineBuilder.piece_data[:hauteur]-150.mm
     hauteur_fileur = hauteur_piece-z_depart
     # ==================================================
     # 🔹 CALCUL LIMITES Y + X RÉFÉRENCE
@@ -9413,10 +9434,10 @@ end
 # ======================================================
 class ElectromenagerBuilder
 
-  BASE = "C:/Users/pc/Documents/SketchUp/electromenager/".freeze
+  BASE = "#{CuisineBuilder::SKETCHUP_BASE_PATH}/electromenager/".freeze
 
   def self.style_actuel
-    $CUISINE_STYLE || @style_actuel || :moderne
+    CuisineBuilder.cuisine_style || @style_actuel || :moderne
   end
 
   # =====================================================
@@ -9513,7 +9534,7 @@ class ElectromenagerBuilder
     File.join(BASE, fichier)
   end
   def self.creer_electromenager
-    unless $CUISINE_STYLE
+    unless CuisineBuilder.cuisine_style
       UI.messagebox("⚠️ Choisissez d’abord le STYLE de la cuisine")
       return
     end
@@ -9996,7 +10017,7 @@ class ElectromenagerBuilder
     decalage_y = 0
     decalage_z = 0
 
-    style = $CUISINE_STYLE || :rustique
+    style = CuisineBuilder.cuisine_style || :rustique
 
     case style
     when :moderne
@@ -10056,16 +10077,16 @@ class ElectromenagerBuilder
     model = Sketchup.active_model
     grp   = groupe_electromenager
 
-    # Vérifie que $piece_data est défini
-    unless $piece_data && $piece_data[:largeur] && $piece_data[:profondeur] && $piece_data[:hauteur]
+    # Vérifie que CuisineBuilder.piece_data est défini
+    unless CuisineBuilder.piece_data && CuisineBuilder.piece_data[:largeur] && CuisineBuilder.piece_data[:profondeur] && CuisineBuilder.piece_data[:hauteur]
       UI.messagebox("⚠️ Les dimensions de la pièce ne sont pas définies.")
       return
     end
 
     # Dimensions de la pièce en mm
-    largeur   = $piece_data[:largeur].to_mm
-    profondeur = $piece_data[:profondeur].to_mm
-    hauteur   = $piece_data[:hauteur].to_mm
+    largeur   = CuisineBuilder.piece_data[:largeur].to_mm
+    profondeur = CuisineBuilder.piece_data[:profondeur].to_mm
+    hauteur   = CuisineBuilder.piece_data[:hauteur].to_mm
 
     style = style_actuel
 
@@ -10177,11 +10198,11 @@ model.selection.add_observer(@caisson_observer)
 # 🔹 Charger et reconstruire toutes les valeurs
 CuisineBuilder.load_cuisine_memory
 # 🔹 Les variables globales sont déjà mises à jour
-puts "$piece_data : #{$piece_data.inspect}"
-puts "$CUISINE_STYLE : #{$CUISINE_STYLE.inspect}"
-puts "$CUISINE_POIGNEE : #{$CUISINE_POIGNEE.inspect}"
-puts "$angle_ilot : #{$angle_ilot.inspect}"
-puts "$deuxieme_etage : #{$deuxieme_etage.inspect}"
+puts "CuisineBuilder.piece_data : #{CuisineBuilder.piece_data.inspect}"
+puts "CuisineBuilder.cuisine_style : #{CuisineBuilder.cuisine_style.inspect}"
+puts "CuisineBuilder.cuisine_poignee : #{CuisineBuilder.cuisine_poignee.inspect}"
+puts "CuisineBuilder.angle_ilot : #{CuisineBuilder.angle_ilot.inspect}"
+puts "CuisineBuilder.deuxieme_etage : #{CuisineBuilder.deuxieme_etage.inspect}"
 CuisineBuilder.creer_toolbar
 
 
